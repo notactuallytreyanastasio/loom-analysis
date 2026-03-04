@@ -1,0 +1,122 @@
+[
+  {
+    "hash": "e88031d06f09455203fb3b532b8efe3f2e4c3a3a",
+    "short_hash": "e88031d",
+    "author": "bleuropa",
+    "date": "2026-03-03T12:16:11-05:00",
+    "message": "Add policy-driven consensus mechanism with convergence tracking and escalation (#109)\n\nReplace hardcoded unanimous-only consensus with configurable policy system.\nDebate protocol now supports structured proposals, per-round convergence\ntracking, early-stop on quorum, oscillation/deadlock detection, and\nexplicit outcome states with deterministic escalation payloads.\n\nCloses #110, closes #111, closes #112\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 14
+  },
+  {
+    "hash": "70fe67b23cd46c2e4cb10137828e349705b7f43c",
+    "short_hash": "70fe67b",
+    "author": "bleuropa",
+    "date": "2026-03-03T10:09:00-05:00",
+    "message": "Add Keeper intelligence layer: semantic topics, search tool, synthesis, trim protection (#115)\n\n- LLM-generated semantic topics for offloaded context (replaces 60-char heuristic)\n- New `search_keepers` tool for programmatic keeper discovery with relevance scoring\n- Cross-keeper synthesis via `ContextRetrieval.synthesize/2` with LLM-powered unified answers\n- Breadcrumb trim protection: high-priority offload markers survive context window eviction\n- Explicit `child_spec` with `restart: :transient` for ContextKeeper\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 13
+  },
+  {
+    "hash": "dfbef772d97712eb8eb885db0261c1e7b36759e7",
+    "short_hash": "dfbef77",
+    "author": "bleuropa",
+    "date": "2026-03-02T23:06:56-05:00",
+    "message": "Add channel adapters for Telegram and Discord (Epic 7 / #88)\n\nBehaviour-based channel adapter system enabling users to interact with\nLoomkin agent teams from Telegram and Discord. Includes shared foundation\n(router, bridge, bindings, severity filtering), platform-specific adapters,\nwebhook signature verification, ACL, permission approval flow, command\naudit logging, and mission control UI integration.\n\n210 channel tests, 0 failures.\n\nCloses #88\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 43
+  },
+  {
+    "hash": "53e844711f90d34db78ec8936daa5f291148aa2c",
+    "short_hash": "53e8447",
+    "author": "bleuropa",
+    "date": "2026-03-02T18:48:25-05:00",
+    "message": "Smarter agent collaboration & autonomous coordination (#72)\n\nAdd capability-aware work division, targeted knowledge sharing, weighted\nconsensus voting, conflict detection, and collaboration visibility to\nmake agent teams more autonomous and effective.\n\nWork Division:\n- Capability tracking (ETS-based per-agent performance metrics)\n- Smart task assignment considering agent strengths and current load\n- Dynamic rebalancer that detects stuck agents and nudges/escalates\n\nKnowledge Sharing:\n- Relevance scoring for targeted context broadcasting (no more spam)\n- Cross-team knowledge propagation (insights/blockers flow to parent)\n\nConsensus & Conflict Resolution:\n- Weighted collective voting (expertise × capability × confidence)\n- Conflict detection for file edits, contradictory approaches, and\n  opposing decision nodes\n\nVisibility:\n- Collaboration events rendered in mission control activity feed\n- Collaboration health metrics with composite score and UI indicator\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 27
+  },
+  {
+    "hash": "afaaeb52358be5d49270cac3bd6a4ff72f96b018",
+    "short_hash": "afaaeb5",
+    "author": "bleuropa",
+    "date": "2026-03-02T16:39:06-05:00",
+    "message": "Epic 6.1 + 6.2: Async agent loop and priority message router\n\nAgent GenServer no longer blocks during LLM calls. Both send_message\nand auto_execute_task now run AgentLoop via Task.Supervisor.async_nolink,\nkeeping the GenServer responsive for PubSub messages, cancellation,\nand priority routing throughout the entire loop execution.\n\nAdds PriorityRouter module that classifies incoming messages as urgent\n(abort/budget/conflict), high (task assignments, unblocks), normal\n(context, peers, queries), or ignore (status noise). A dispatcher in\nagent.ex intercepts messages during active loops and queues or handles\nthem by priority; idle agents are completely unaffected.\n\nCloses #7\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 4
+  },
+  {
+    "hash": "39418607b99c6d4059608ce4bd6420cc6dfaff28",
+    "short_hash": "3941860",
+    "author": "bleuropa",
+    "date": "2026-03-02T01:48:12-05:00",
+    "message": "feat: Mission Control UI — team activity as primary interface\n\nTransform the workspace from a chat-first layout with team activity\nburied in a sidebar tab into a mission-control layout where agent\ncollaboration is the primary interface.\n\n## New components\n- AgentRosterComponent (253 LOC) — left panel with live agent status,\n  task list, and budget bar. Click agent to focus activity feed.\n- ContextInspectorComponent (271 LOC) — right panel that auto-follows\n  what agents are looking at (files, diffs, terminal, graph, chat).\n  Supports pinned and auto-follow modes with collapse toggle.\n\n## Workspace restructure (workspace_live.ex)\n- Dual-mode layout: Solo (chat-first) ↔ Mission Control (three-panel)\n- Auto-transitions to Mission Control when a team spawns\n- Agent thoughts stream live in the activity feed via stream_delta\n- Tool results merge into executing events (no more duplicates)\n- Expanded PubSub: subscribes to context + decisions topics\n- New event types: keeper_created, context_update, role_changed,\n  agent_escalation, tasks_unblocked\n- Auto-follow: tool events switch inspector tabs contextually\n- User messages appear in activity feed when in MC mode\n\n## Activity feed rewrite (team_activity_component.ex, 249→767 LOC)\n- Rich event cards: tool calls with inline results, inter-agent\n  messages as chat bubbles, task lifecycle, discoveries, errors,\n  streaming thoughts, context offloads, Q&A exchanges\n- Human-readable tool descriptions (\"Reading README.md\" not \"used file_read\")\n- Click-to-expand for long tool results with size indicator\n- Agent/type filtering with 11 event types\n\n## Bug fixes\n- LLMRetry.transient?/1: handle ReqLLM error structs (Access behaviour)\n- roster_budget/1: transform CostTracker summary to expected shape\n- Discord badge added to README\n\n## Frontend\n- CSS: mode transitions, streaming cursor, agent status animations,\n  event card type borders, inspector collapse\n- JS: KeyboardShortcuts hook (Cmd+M toggle, Cmd+. cancel, / focus,\n  arrows cycle agents, Esc unpin)\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 9
+  },
+  {
+    "hash": "7204668000bcf3a82bdcf28cd0f4de8a220ca182",
+    "short_hash": "7204668",
+    "author": "bleuropa",
+    "date": "2026-03-01T21:57:40-05:00",
+    "message": "Add decision graph as shared nervous system (Epic 5.19)\n\nTransform the decision graph from a passive journal into an active\ncoordination layer that routes knowledge between agents, propagates\nconfidence signals, and provides causal tracing — while preserving\ncontext keepers as the untouched full-fidelity memory layer.\n\nNew modules:\n- AutoLogger: subscribes to team PubSub, auto-creates graph nodes for\n  lifecycle events (agent spawn, task assign/complete, context offload)\n  with keeper_id links and team-scoped goal edges\n- Broadcaster: watches for new observation/outcome nodes, walks edges\n  upstream to find connected active goals, notifies owning agents with\n  discovery payloads (debounced, team-filtered)\n- Cascade: propagates confidence warnings downstream through\n  requires/blocks edges, flags affected nodes, notifies agents\n\nEnhanced existing modules:\n- Graph: team_id/cross_session filters, add_node_with_keeper helper,\n  BFS edge walkers (walk_downstream/upstream/connected_nodes) with\n  shared visited set to prevent duplicates on diamond paths, PubSub\n  broadcast on node creation, cascade hook on confidence updates\n- ContextBuilder: prior attempts section (revisit/abandoned/superseded),\n  cross-session goal queries, keeper references in output\n- Agent: handle_info for discovery_relevant and confidence_warning\n- Manager: start/stop nervous system processes with team lifecycle\n- DecisionLog: injects team_id and agent_name from tool context\n\n506 tests, 0 new failures. Context keeper modules untouched.\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 19
+  },
+  {
+    "hash": "4c9005cf9abbbaa4fe1064a97bc68c7313668863",
+    "short_hash": "4c9005c",
+    "author": "bleuropa",
+    "date": "2026-03-01T20:04:48-05:00",
+    "message": "Rename Loom → Loomkin across entire codebase\n\nResolves naming conflicts with Loom (screen recording), loom-os/loom,\nand hex.pm loom CRDT library. \"Kin\" captures the project's core vision:\nagents as family sharing a collective nervous system, communicating as\nequals through OTP.\n\n- Rename all modules: Loom → Loomkin, LoomWeb → LoomkinWeb, LoomCli → LoomkinCli\n- Rename app atom :loom → :loomkin\n- Rename directories: lib/loom/ → lib/loomkin/, etc.\n- Update config files, env vars (LOOM_* → LOOMKIN_*), ETS tables, telemetry events\n- Update .loom.toml → .loomkin.toml, LOOM.md → LOOMKIN.md references\n- Rename assets, release files, .gitignore, migrations\n- Update README with new tagline\n- 228 files changed, zero compile errors, zero warnings\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 427
+  },
+  {
+    "hash": "435bae13cd0d5634443fd0bf9940a41660cec4be",
+    "short_hash": "435bae1",
+    "author": "bleuropa",
+    "date": "2026-03-01T14:28:14-05:00",
+    "message": "Complete Epics 5.14, 5.15, 5.17: Resilience, lifecycle hardening, security\n\nEpic 5.14 — Resilience & Error Recovery:\n- Catch :rate_limited throws with exponential backoff retry (agent_loop.ex)\n- New LLM retry module with transient/permanent error classification (llm_retry.ex)\n- JSON parse retry for malformed architect plan responses (architect.ex)\n- Session cancellation API + Stop button in LiveView (session.ex, workspace_live.ex)\n- Atomic cost accounting via Repo.update_all inc: (persistence.ex)\n\nEpic 5.17 — Security & Sandboxing:\n- Shell command blocklist (14 patterns) + configurable allowlist mode (shell.ex)\n- Symlink-aware path traversal protection in safe_path!/2 (tool.ex)\n- Bounded atom creation with compile-time allowlist (registry.ex, architect.ex)\n\nEpic 5.15 — Team Lifecycle Hardening:\n- Context keeper cleanup on team dissolve (manager.ex)\n- CostTracker reset on dissolve (manager.ex)\n- QueryRouter auto-expiry every 60s (query_router.ex)\n- Wire dead PubSub handlers: request_review, tasks_unblocked, role_change (agent.ex)\n- Deduplicate task assignment messages (tasks.ex)\n- Fix ETS race conditions with atomic operations (context.ex, model_router.ex, cost_tracker.ex)\n- New peer_complete_task tool (peer_complete_task.ex, role.ex)\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 23
+  },
+  {
+    "hash": "ff92f0887a9f1f29a726f04672aceff3359e8905",
+    "short_hash": "ff92f08",
+    "author": "bleuropa",
+    "date": "2026-02-28T20:45:40-05:00",
+    "message": "Make agent teams the default session experience\n\nEvery session is now a team of one — a lead agent with full access to\nteam tools (spawn, assign, progress, dissolve) that can scale to a\nmulti-agent team when the task demands it.\n\nKey changes:\n\n- Registry: Wire TeamSpawn, TeamAssign, TeamProgress, TeamDissolve into\n  tool registry. New for_lead() returns full tool set. All tools now\n  discoverable via find/1 and definitions/0.\n\n- Architect: Plan phase now receives tool definitions (was passing empty\n  opts). Architect can choose to spawn a team for complex tasks OR create\n  a file-based edit plan for simple ones. Handles tool call responses\n  from planning phase.\n\n- Session.Manager: start_session/1 injects lead tools and creates a\n  backing team automatically. Team creation is async and best-effort.\n\n- Session: Stores team_id, handles :team_created messages.\n\n- WorkspaceLive: Uses Registry.for_lead() for full tool set. Team tab\n  always visible in sidebar.\n\n- Role prompts: Enhanced context mesh guidance with detailed per-role\n  instructions for when to offload, retrieve, and share context.\n\nAlso fixes:\n- 7 compiler warnings (unreachable error clauses, unused @plan_schema,\n  invalid @impl on LiveComponent)\n- 2 test failures (CSS class mismatch, async rendering timing)\n- Stale Process.sleep in context keeper tests\n\n788 tests, 0 failures. Zero compiler warnings.\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 15
+  },
+  {
+    "hash": "541e4a43356cf6095eac0d3dda35787681e609b7",
+    "short_hash": "541e4a4",
+    "author": "bleuropa",
+    "date": "2026-02-28T17:04:52-05:00",
+    "message": "Implement Epic 5.6: Advanced Patterns for agent teams\n\nAdd 7 advanced features to the agent teams system:\n\n- Multi-agent debate protocol (propose → critique → revise → vote)\n- Pair programming mode with real-time PubSub coder+reviewer pairing\n- Nested teams with cascading dissolution and depth enforcement\n- Dynamic role reassignment with decision graph tracking\n- Persistent team templates loaded from .loom.toml\n- Cross-session learning with agent_metrics schema and model recommendations\n- Distributed clustering foundation (libcluster + Horde wrappers)\n\n84 new tests across 7 test files.\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 24
+  },
+  {
+    "hash": "348bb1990e9b3d79f11991fb9dc6554dda71faa2",
+    "short_hash": "348bb19",
+    "author": "bleuropa",
+    "date": "2026-02-28T10:53:06-05:00",
+    "message": "Implement Phase 5: OTP-native agent teams with fluid communication\n\nAgent team infrastructure built on OTP primitives:\n- Teams.Supervisor (Registry + DynamicSupervisor + RateLimiter)\n- Teams.Agent GenServer with full ReAct loop via extracted AgentLoop\n- Teams.Manager for team lifecycle (create, spawn, dissolve)\n- 5 built-in roles (lead, researcher, coder, reviewer, tester)\n- PubSub-based communication (direct, broadcast, context, tasks)\n- ETS shared state per team\n- Context Mesh: Keeper GenServers hold offloaded context at full fidelity\n- Task coordination with schemas, CRUD, and scheduling\n- Model routing with uniform default + opt-in escalation\n- Peer tools: message, discovery, review, claim_region, create_task\n- Lead tools: spawn, assign, dissolve, progress\n- Session refactored to use shared AgentLoop\n\nEpics 5.1-5.4 and 5.7 complete. 5.5 (LiveView dashboard) and 5.6 (advanced patterns) pending.\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 52
+  },
+  {
+    "hash": "20461f4a3e215a95b93e7157a2cf555bfb9c880f",
+    "short_hash": "20461f4",
+    "author": "bleuropa",
+    "date": "2026-02-27T23:38:46-05:00",
+    "message": "Implement Phase 4: MCP protocol, LSP, tree-sitter, architect mode, file watcher, telemetry, packaging\n\nProduction polish phase adding 8 features across ~3,100 LOC with full test coverage (335 tests, 0 failures):\n\n- MCP server: expose Loom tools to external editors via jido_mcp\n- MCP client: consume external MCP tools with auto-discovery and proxy generation\n- LSP client: JSON-RPC stdio client with diagnostics tool for language server integration\n- Tree-sitter repo map: Port-based tree-sitter + enhanced regex fallback (7 languages, 15+ symbol types)\n- Architect/Editor mode: two-model workflow — strong model plans, fast model executes\n- File watcher: auto-refresh ETS repo index on file changes with debounce and .gitignore support\n- Burrito packaging: single binary distribution with auto-migration and release tasks\n- Telemetry + cost dashboard: instrumentation, ETS metrics aggregation, LiveView dashboard at /dashboard\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 44
+  },
+  {
+    "hash": "130a8bb1ecd6d32a5585907cf03427cc02a4496d",
+    "short_hash": "130a8bb",
+    "author": "bleuropa",
+    "date": "2026-02-27T22:53:25-05:00",
+    "message": "Implement Phases 2-3: Jido tools, decision graph, repo intel, LiveView UI\n\nPhase 2: Core agent infrastructure\n- 11 Jido.Action tools (file CRUD, shell, git, search, decisions, sub-agent)\n- Decision graph with 7 node types, typed edges, confidence tracking, pulse reports\n- Repo intelligence: ETS file index, symbol extraction, relevance-ranked context packing\n- Token-aware context window with budget allocation and compaction\n- Project rules (LOOM.md), configurable permissions, session persistence\n\nPhase 2.5: Jido ecosystem migration\n- All tools use `use Jido.Action` with declarative schemas\n- Registry.execute dispatches via Jido.Exec.run/4\n- SubAgent uses Jido.AI.ToolAdapter for tool lookup\n- Agent definition via Jido.AI.Agent\n\nPhase 3: Phoenix LiveView web UI\n- Workspace LiveView: split-screen layout (chat + tabbed context panel)\n- Chat component: streaming markdown (Earmark), role-based bubbles, tool indicators\n- File tree: recursive browser with expand/collapse, filtering, file type coloring\n- Diff viewer: unified diff with line numbers and color-coded additions/removals\n- Decision graph: interactive SVG DAG with layered layout, bezier edges, node detail panel\n- Model selector: multi-provider dropdown (Anthropic, OpenAI, Google)\n- Session switcher: session list with create/resume\n- Permission modal: Allow Once/Always/Deny approval flow\n- Terminal output: shell result renderer with exit code coloring\n- PubSub broadcasting from Session GenServer to all connected clients\n- JS hooks: ShiftEnterSubmit, ScrollToBottom\n- Tailwind dark theme, Bandit adapter, esbuild/tailwind asset pipeline\n\n56 source files, ~6,100 LOC app code, ~2,600 LOC tests, 226 tests passing.\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 84
+  },
+  {
+    "hash": "2ff14892b12cbe59b65c1d08ba31e3849b8bb09b",
+    "short_hash": "2ff1489",
+    "author": "bleuropa",
+    "date": "2026-02-27T21:41:02-05:00",
+    "message": "Implement Phase 1 MVP: tools, session engine, config, CLI\n\nThree-agent parallel build delivering the complete Phase 1 foundation:\n\nTools layer (8 tools + registry):\n- FileRead, FileWrite, FileEdit — file operations with path traversal prevention\n- FileSearch (glob), ContentSearch (regex) — codebase search\n- DirectoryList — directory listing with metadata\n- Shell — command execution with timeout and output truncation\n- Git — 7 operations (status, diff, commit, log, add, reset, stash)\n- Tool behaviour module and Registry for lookup/dispatch\n\nSession engine:\n- Session GenServer with ReqLLM-powered agent loop (max 25 tool iterations)\n- SessionManager via DynamicSupervisor with Registry-based pid lookup\n- Persistence layer for sessions and messages (Ecto/SQLite)\n- ContextWindow with character-based token estimation and history windowing\n\nInterface layer:\n- Config GenServer with ETS backend, loads .loom.toml, deep-merges defaults\n- Permission manager with check/grant flow and auto-approve categories\n- CLI entry point with OptionParser (--model, --project, --yes, --resume)\n- Interactive REPL with slash commands (/help, /model, /clear, /quit)\n- Renderer with markdown formatting, diff coloring, tool call display\n\n122 tests, 0 failures. 3,717 LOC across 45 files.\n\nCo-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>",
+    "files_changed": 38
+  }
+]
